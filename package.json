@@ -1,0 +1,14 @@
+{
+  "name": "tool-rental",
+  "private": true,
+  "packageManager": "pnpm@12.31.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "dev:api": "pnpm --filter @tr/api dev",
+    "db:generate": "pnpm --filter @tr/api db:generate",
+    "db:migrate:local": "pnpm --filter @tr/api db:migrate:local",
+    "owner:create": "pnpm --filter @tr/api owner:create"
+  }
+}

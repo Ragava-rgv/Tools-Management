@@ -1,0 +1,2 @@
+# Copy to .dev.vars for local runs. Names only here; use real random values locally.
+TOTP_ENC_KEY=

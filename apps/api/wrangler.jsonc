@@ -1,0 +1,11 @@
+{
+  "name": "tool-rental-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "tool-rental-local", "database_id": "local-only-replace-before-deploy", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [
+    { "binding": "PHOTOS", "bucket_name": "tool-rental-photos-local" }
+  ]
+}
