@@ -3,6 +3,8 @@ import { HTTPException } from "hono/http-exception";
 import { auth } from "./routes/auth";
 import { owner } from "./routes/owner";
 import { staff } from "./routes/staff";
+import { tools } from "./routes/tools";
+import { customers } from "./routes/customers";
 import { csrf } from "./middleware";
 import type { AppEnv } from "./types";
 
@@ -19,6 +21,8 @@ app.get("/health", (c) => c.json({ ok: true }));
 app.route("/auth", auth);
 app.route("/owner", owner);
 app.route("/staff", staff);
+app.route("/tools", tools);
+app.route("/customers", customers);
 
 // Errors carry only a short code. Never log bodies, tokens, passwords or ID numbers.
 app.onError((err, c) => {

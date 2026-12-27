@@ -216,7 +216,7 @@ describe("view only", () => {
 
 // ---- Every endpoint: authorisation policy and shop separation ----
 
-type Who = "public" | "any" | "admin" | "owner";
+type Who = "public" | "any" | "admin" | "shop" | "owner";
 const POLICY: Record<string, Who> = {
   "GET /health": "public",
   "POST /auth/login": "public",
@@ -229,6 +229,21 @@ const POLICY: Record<string, Who> = {
   "POST /owner/shops": "owner",
   "POST /owner/shops/:id/block": "owner",
   "POST /owner/shops/:id/reopen": "owner",
+  "GET /tools": "shop",
+  "POST /tools": "admin",
+  "GET /tools/:id": "shop",
+  "PUT /tools/:id": "admin",
+  "DELETE /tools/:id": "admin",
+  "PUT /tools/:id/photo": "admin",
+  "GET /tools/:id/photo": "shop",
+  "GET /customers": "shop",
+  "POST /customers": "shop",
+  "GET /customers/:id": "shop",
+  "PUT /customers/:id": "shop",
+  "DELETE /customers/:id": "admin",
+  "POST /customers/:id/colour": "admin",
+  "PUT /customers/:id/photos/:side": "shop",
+  "GET /customers/:id/photos/:side": "shop",
   "GET /owner/overview": "owner",
   "GET /owner/payments": "owner",
   "GET /owner/payments.csv": "owner",
@@ -288,7 +303,7 @@ describe("every endpoint", () => {
         const asAdmin = await call(method, url, { token: a.adminToken, body: method === "POST" ? {} : undefined });
         expect(asAdmin.status, `${key} as shop admin`).toBe(403);
       }
-      if (who === "admin") {
+      if (who === "admin" || who === "shop") {
         const asOwner = await call(method, url, { token: ownerToken, body: method === "POST" ? {} : undefined });
         expect(asOwner.status, `${key} as owner`).toBe(403);
       }
@@ -305,7 +320,7 @@ describe("every endpoint", () => {
     expect(listA.json.staff.map((s: any) => s.mobile)).toEqual(["9876500001"]);
 
     for (const [key, who] of Object.entries(POLICY)) {
-      if (who !== "admin" || !key.includes(":id")) continue;
+      if (who !== "admin" || !key.includes("/staff/")) continue;
       const [method, path] = key.split(" ") as [string, string];
       const r = await call(method, path.replace(":id", String(bu.id)), { token: a.adminToken, body: {} });
       expect(r.status, `${key} across shops`).toBe(404);

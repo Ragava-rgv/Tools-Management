@@ -2,6 +2,7 @@ export class ApiError extends Error {
   constructor(
     public code: string,
     public status: number,
+    public body: Record<string, any> = {},
   ) {
     super(code);
   }
@@ -40,7 +41,7 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
     res = await send(method, path, body);
   }
   const json = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) throw new ApiError(json.error ?? "server_error", res.status);
+  if (!res.ok) throw new ApiError((json.error ?? "server_error").split(":")[0]!, res.status, json as Record<string, any>);
   return json as T;
 }
 
@@ -65,8 +66,35 @@ export const ERROR_TEXT: Record<string, string> = {
   future_date: "The date can’t be in the future.",
   invalid_input: "Please check what you entered.",
   not_found: "Not found. It may have been removed.",
+  duplicate_mobile: "A customer with this mobile number already exists.",
+  duplicate_id: "A customer with this ID number already exists.",
+  duplicate_customer: "This customer was just saved by someone else. Search for them.",
+  code_in_use: "This unit code is already used.",
+  unit_in_use: "Some units are on rent or held. Take them back first.",
+  photo_too_large: "The photo is too big. Take it again.",
+  photo_not_jpeg: "The photo must be a JPG image.",
   csrf_failed: "Please refresh the page and try again.",
   server_error: "Something went wrong. Try again.",
 };
 export const errText = (e: unknown) =>
   e instanceof ApiError ? (ERROR_TEXT[e.code] ?? ERROR_TEXT.server_error!) : "Could not reach the server. Check the internet and try again.";
+
+/** Sends a JPEG photo as the raw request body. */
+export async function uploadPhoto(path: string, photo: Blob): Promise<void> {
+  const go = () =>
+    fetch(path, {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: { "content-type": "image/jpeg", "x-csrf-token": csrf() },
+      body: photo,
+    });
+  let res = await go();
+  if (res.status === 401 && (await refresh())) res = await go();
+  if (!res.ok) {
+    const json = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new ApiError((json.error ?? "server_error").split(":")[0]!, res.status);
+  }
+}
+
+/** Error text, with the unit code or other detail the server added after a colon. */
+export const errDetail = (e: unknown) => (e instanceof ApiError && typeof e.body.error === "string" ? e.body.error.split(":")[1] : undefined);

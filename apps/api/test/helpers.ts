@@ -7,7 +7,9 @@ export const PW = "correct-horse-battery";
 export const OWNER_MOBILE = "9000000001";
 
 export async function resetDb() {
-  for (const t of ["activity", "setup_links", "sessions", "users", "shops", "plans", "rate_limits"]) {
+  const objs = await env.PHOTOS.list();
+  if (objs.objects.length) await env.PHOTOS.delete(objs.objects.map((o) => o.key));
+  for (const t of ["activity", "setup_links", "sessions", "customers", "units", "tools", "users", "shops", "plans", "rate_limits"]) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
 }

@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const now = () => new Date().toISOString();
@@ -126,3 +127,75 @@ export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(), // JSON
 });
+
+// ---- Phase 3: inventory and customers. Every row has shop_id. ----
+
+export const tools = sqliteTable(
+  "tools",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    shopId: integer("shop_id").notNull().references(() => shops.id),
+    name: text("name").notNull(),
+    brand: text("brand"),
+    category: text("category").notNull().default("Other"),
+    description: text("description"),
+    art: text("art").notNull().default("Toolbox"),
+    ratePaise: integer("rate_paise").notNull(),
+    usualDepositPaise: integer("usual_deposit_paise").notNull().default(0),
+    repairCostPaise: integer("repair_cost_paise").notNull().default(0),
+    lowStock: integer("low_stock").notNull().default(1),
+    photoKey: text("photo_key"),
+    deletedAt: text("deleted_at"), // soft delete: rental history keeps pointing here
+    createdAt: text("created_at").notNull().$defaultFn(now),
+  },
+  (t) => [index("tools_shop_idx").on(t.shopId, t.deletedAt)],
+);
+
+export const units = sqliteTable(
+  "units",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    shopId: integer("shop_id").notNull().references(() => shops.id),
+    toolId: integer("tool_id").notNull().references(() => tools.id),
+    code: text("code").notNull(),
+    state: text("state", { enum: ["available", "held", "on_rent", "repair", "lost"] }).notNull().default("available"),
+    purchasePricePaise: integer("purchase_price_paise"), // null = price missing
+    deletedAt: text("deleted_at"),
+  },
+  (t) => [
+    // Codes are unique inside a shop, among units not deleted.
+    uniqueIndex("units_code_uq").on(t.shopId, t.code).where(sql`deleted_at IS NULL`),
+    index("units_tool_idx").on(t.toolId),
+  ],
+);
+
+export const customers = sqliteTable(
+  "customers",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    shopId: integer("shop_id").notNull().references(() => shops.id),
+    name: text("name").notNull(),
+    nameLower: text("name_lower").notNull(),
+    mobile: text("mobile").notNull(),
+    altMobile: text("alt_mobile"),
+    idType: text("id_type", { enum: ["Aadhaar", "Voter ID"] }).notNull(),
+    idNumber: text("id_number").notNull(), // normalised. Only the server sees it in full.
+    frontKey: text("front_key"),
+    backKey: text("back_key"),
+    address: text("address").notNull(),
+    workSite: text("work_site"),
+    referencePerson: text("reference_person"),
+    note: text("note"),
+    agreedAt: text("agreed_at").notNull(),
+    colourOverride: text("colour_override", { enum: ["green", "yellow", "red"] }),
+    overrideReason: text("override_reason"),
+    createdBy: integer("created_by").notNull(),
+    createdAt: text("created_at").notNull().$defaultFn(now),
+    deletedAt: text("deleted_at"),
+  },
+  (t) => [
+    uniqueIndex("customers_mobile_uq").on(t.shopId, t.mobile).where(sql`deleted_at IS NULL`),
+    uniqueIndex("customers_id_uq").on(t.shopId, t.idNumber).where(sql`deleted_at IS NULL`),
+    index("customers_name_idx").on(t.shopId, t.nameLower),
+  ],
+);

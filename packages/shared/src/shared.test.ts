@@ -69,3 +69,77 @@ describe("shopStatus", () => {
     expect(shopStatus({ ...base, accessUntil: "2026-06-30", blockedAt: "x" }, "2026-06-01")).toBe("blocked");
   });
 });
+
+import { autoColour, customerColour, isAadhaar, isVoterId, maskId, NO_HISTORY, normalizeId, toolSchema, customerSchema, verhoeffCheckDigit } from "./index";
+
+const aadhaar = (first11: string) => first11 + verhoeffCheckDigit(first11);
+
+describe("Aadhaar and voter ID", () => {
+  it("accepts a valid check digit and rejects typing mistakes", () => {
+    const good = aadhaar("23456789012");
+    expect(isAadhaar(good)).toBe(true);
+    const bad = good.slice(0, 11) + ((Number(good[11]) + 1) % 10);
+    expect(isAadhaar(bad)).toBe(false);
+    const swapped = good.slice(0, 3) + good[4] + good[3] + good.slice(5);
+    expect(isAadhaar(swapped)).toBe(good === swapped);
+  });
+  it("rejects numbers starting 0 or 1 and wrong lengths", () => {
+    expect(isAadhaar(aadhaar("03456789012"))).toBe(false);
+    expect(isAadhaar(aadhaar("13456789012"))).toBe(false);
+    expect(isAadhaar("2345678901")).toBe(false);
+  });
+  it("voter ID is 3 letters and 7 digits", () => {
+    expect(isVoterId("ABC1234567")).toBe(true);
+    expect(isVoterId("AB12345678")).toBe(false);
+    expect(normalizeId("Voter ID", " abc 123-4567 ")).toBe("ABC1234567");
+    expect(normalizeId("Aadhaar", "2345 6789 0123")).toBe("234567890123");
+  });
+  it("masks Aadhaar to the last 4 digits", () => {
+    expect(maskId("Aadhaar", "234567890123")).toBe("XXXX XXXX 0123");
+    expect(maskId("Voter ID", "ABC1234567")).toBe("ABC1234567");
+  });
+});
+
+describe("customer colour (section 4.4)", () => {
+  const s = (o: Partial<typeof NO_HISTORY>) => ({ ...NO_HISTORY, completedRentals: 1, ...o });
+  it("follows the rules in order", () => {
+    expect(autoColour(s({}))).toBe("green");
+    expect(autoColour(NO_HISTORY)).toBe("yellow"); // no completed rental yet
+    expect(autoColour(s({ lateReturns: 1 }))).toBe("yellow");
+    expect(autoColour(s({ lateReturns: 2 }))).toBe("yellow");
+    expect(autoColour(s({ damagedTools: 1 }))).toBe("yellow");
+    expect(autoColour(s({ lateReturns: 3 }))).toBe("red");
+    expect(autoColour(s({ lostTools: 1 }))).toBe("red");
+    expect(autoColour(s({ moneyDuePaise: 100 }))).toBe("red");
+    expect(autoColour({ ...NO_HISTORY, lostTools: 1 })).toBe("red"); // red beats yellow
+  });
+  it("an admin override wins, with a reason shown", () => {
+    const r = customerColour(s({ lostTools: 1 }), { colour: "green", reason: "paid in full" });
+    expect(r.colour).toBe("green");
+    expect(r.auto).toBe("red");
+    expect(r.why).toContain("paid in full");
+    expect(customerColour(NO_HISTORY).why).toBe("New customer");
+  });
+});
+
+describe("input checks", () => {
+  const unit = { code: "drill-01", purchasePricePaise: null };
+  it("tool: upper-cases codes, price may be missing, needs a unit and a rate", () => {
+    const ok = toolSchema.parse({ name: "Hammer drill", ratePaise: 25000, units: [unit] });
+    expect(ok.units[0]!.code).toBe("DRILL-01");
+    expect(ok.units[0]!.purchasePricePaise).toBeNull();
+    expect(toolSchema.safeParse({ name: "Hammer drill", ratePaise: 0, units: [unit] }).success).toBe(false);
+    expect(toolSchema.safeParse({ name: "Hammer drill", ratePaise: 100, units: [] }).success).toBe(false);
+    expect(toolSchema.safeParse({ name: "Hammer drill", ratePaise: 100, units: [{ code: "bad code!" }] }).success).toBe(false);
+  });
+  const cust = { name: "Ravi Kumar", mobile: "98765 43210", idType: "Aadhaar", idNumber: aadhaar("23456789012"), address: "12 Market Road", agreed: true };
+  it("customer: checks ID, mobile and agreement", () => {
+    expect(customerSchema.safeParse(cust).success).toBe(true);
+    expect(customerSchema.safeParse({ ...cust, idNumber: "234567890129" }).success).toBe(false);
+    expect(customerSchema.safeParse({ ...cust, mobile: "12345" }).success).toBe(false);
+    expect(customerSchema.safeParse({ ...cust, agreed: false }).success).toBe(false);
+    expect(customerSchema.safeParse({ ...cust, altMobile: "" }).success).toBe(true);
+    const { idNumber: _omit, ...keep } = cust;
+    expect(customerSchema.safeParse(keep).success).toBe(true); // edit without changing the ID
+  });
+});
