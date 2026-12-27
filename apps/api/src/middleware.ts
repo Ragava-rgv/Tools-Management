@@ -5,6 +5,7 @@ import { accessState, istDate, type Role } from "@tr/shared";
 import { getDb } from "./db";
 import { timingSafeEqual } from "./lib/crypto";
 import { authenticate } from "./lib/session";
+import { getSettings } from "./lib/settings";
 import type { AppEnv } from "./types";
 
 export const COOKIE_ACCESS = "tr_at";
@@ -45,6 +46,7 @@ export const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
     const state = accessState(
       { accessUntil: r.shop.accessUntil, blockedAt: r.shop.blockedAt },
       istDate(),
+      (await getSettings(db)).graceDays,
     );
     // View only: the shop can read and download, but not change anything.
     if (state === "view_only" && !SAFE.has(c.req.method) && c.req.path !== "/auth/logout") {

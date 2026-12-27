@@ -35,3 +35,37 @@ describe("normalizeMobile", () => {
     expect(normalizeMobile("98765")).toBeNull();
   });
 });
+
+import { addMonths, extendAccess, shopStatus } from "./index";
+
+describe("addMonths", () => {
+  it("clamps month ends", () => {
+    expect(addMonths("2026-01-31", 1)).toBe("2026-02-28");
+    expect(addMonths("2028-01-31", 1)).toBe("2028-02-29");
+    expect(addMonths("2026-03-31", 1)).toBe("2026-04-30");
+    expect(addMonths("2026-08-31", 6)).toBe("2027-02-28");
+    expect(addMonths("2026-11-15", 3)).toBe("2027-02-15");
+    expect(addMonths("2026-05-10", 12)).toBe("2027-05-10");
+  });
+});
+
+describe("extendAccess", () => {
+  it("counts from the later of today and the current end date", () => {
+    expect(extendAccess("2026-06-20", "2026-06-01", 1)).toBe("2026-07-20"); // still running
+    expect(extendAccess("2026-05-01", "2026-06-10", 1)).toBe("2026-07-10"); // already ended
+    expect(extendAccess("2026-06-10", "2026-06-10", 1)).toBe("2026-07-10"); // ends today
+  });
+});
+
+describe("shopStatus", () => {
+  const base = { blockedAt: null, isTrial: false };
+  it("labels follow the panel", () => {
+    expect(shopStatus({ ...base, accessUntil: "2026-06-30" }, "2026-06-01")).toBe("active");
+    expect(shopStatus({ ...base, accessUntil: "2026-06-08" }, "2026-06-01")).toBe("soon");
+    expect(shopStatus({ ...base, accessUntil: "2026-06-30", isTrial: true }, "2026-06-01")).toBe("trial");
+    expect(shopStatus({ ...base, accessUntil: "2026-05-30" }, "2026-06-01")).toBe("grace");
+    expect(shopStatus({ ...base, accessUntil: "2026-05-30" }, "2026-06-04", 5)).toBe("grace");
+    expect(shopStatus({ ...base, accessUntil: "2026-05-30" }, "2026-06-05", 5)).toBe("view");
+    expect(shopStatus({ ...base, accessUntil: "2026-06-30", blockedAt: "x" }, "2026-06-01")).toBe("blocked");
+  });
+});

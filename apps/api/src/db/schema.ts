@@ -101,3 +101,28 @@ export const rateLimits = sqliteTable("rate_limits", {
   windowStart: integer("window_start").notNull(),
   lockedUntil: integer("locked_until"),
 });
+
+/** Plan payments and setup fees. Shop name and plan are copied in, so history stays if a shop is deleted. */
+export const subscriptionPayments = sqliteTable(
+  "subscription_payments",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    shopId: integer("shop_id"), // no foreign key on purpose
+    shopCode: text("shop_code").notNull(),
+    shopName: text("shop_name").notNull(),
+    kind: text("kind", { enum: ["plan", "setup"] }).notNull(),
+    planName: text("plan_name"),
+    periods: integer("periods").notNull().default(1),
+    amountPaise: integer("amount_paise").notNull(),
+    method: text("method").notNull(),
+    reference: text("reference"),
+    paidOn: text("paid_on").notNull(),
+    createdAt: text("created_at").notNull().$defaultFn(now),
+  },
+  (t) => [index("sub_pay_date_idx").on(t.paidOn), index("sub_pay_shop_idx").on(t.shopCode)],
+);
+
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(), // JSON
+});

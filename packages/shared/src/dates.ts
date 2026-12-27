@@ -9,3 +9,18 @@ export function addDays(date: string, days: number): string {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+/** Adds whole months. Month ends are clamped: 31 Jan + 1 month = 28 Feb (29 in a leap year). */
+export function addMonths(date: string, months: number): string {
+  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+  const total = m - 1 + months;
+  const year = y + Math.floor(total / 12);
+  const month = ((total % 12) + 12) % 12;
+  const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(d, last))).toISOString().slice(0, 10);
+}
+
+/** New access end date after a plan payment: counts from today or the current end date, whichever is later. */
+export function extendAccess(accessUntil: string, today: string, months: number): string {
+  return addMonths(accessUntil > today ? accessUntil : today, months);
+}

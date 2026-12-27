@@ -8,6 +8,13 @@
       "when": 1798359408149,
       "tag": "0000_melted_lionheart",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798360395803,
+      "tag": "0001_right_makkari",
+      "breakpoints": true
     }
   ]
 }

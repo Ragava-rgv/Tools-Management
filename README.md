@@ -1,7 +1,7 @@
 # Tool Rental App
 
 Subscription app for tool-rental shops in India. See `TOOL-RENTAL-APP-PROMPT.md` for the full spec.
-Status: **Phase 1** (base, login, roles, shop separation). Screens come in later phases.
+Status: **Phase 2** (Owner panel, plans, payments, shop access rules). Phase 1 = base, login, roles. Rental app screens beyond login and setup come in Phase 3.
 
 ## Requirements
 - Node 22 or newer (tested on 24)
@@ -15,6 +15,18 @@ pnpm install
 
 ## Folders
 `apps/api` Worker + database · `apps/rental`, `apps/owner` screens (later) · `packages/shared` rules and input checks · `tests/e2e` browser tests (later)
+
+## Run everything locally (three terminals)
+```bash
+# 1. API  (http://localhost:8787)
+cd apps/api && pnpm db:migrate:local && pnpm dev
+# 2. Owner panel  (http://localhost:5180)
+cd apps/owner && pnpm dev
+# 3. Rental app: login and setup page  (http://localhost:5181)
+cd apps/rental && pnpm dev
+```
+The two web apps pass API calls through to port 8787, so login cookies work. Create the owner first (below).
+Local flow: Owner panel > New shop > open the setup link (it points to port 5181) > admin sets a password > log in at port 5181.
 
 ## Run the API locally
 ```bash

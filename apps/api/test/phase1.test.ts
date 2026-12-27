@@ -229,6 +229,26 @@ const POLICY: Record<string, Who> = {
   "POST /owner/shops": "owner",
   "POST /owner/shops/:id/block": "owner",
   "POST /owner/shops/:id/reopen": "owner",
+  "GET /owner/overview": "owner",
+  "GET /owner/payments": "owner",
+  "GET /owner/payments.csv": "owner",
+  "DELETE /owner/payments/:id": "owner",
+  "PUT /owner/shops/:id": "owner",
+  "DELETE /owner/shops/:id": "owner",
+  "POST /owner/shops/:id/payments": "owner",
+  "POST /owner/shops/:id/users": "owner",
+  "POST /owner/users/:id/setup-link": "owner",
+  "POST /owner/users/:id/logout": "owner",
+  "POST /owner/users/:id/disable": "owner",
+  "POST /owner/users/:id/enable": "owner",
+  "DELETE /owner/users/:id": "owner",
+  "GET /owner/plans": "owner",
+  "POST /owner/plans": "owner",
+  "PUT /owner/plans/:id": "owner",
+  "DELETE /owner/plans/:id": "owner",
+  "GET /owner/settings": "owner",
+  "PUT /owner/settings": "owner",
+  "GET /owner/activity": "owner",
   "GET /staff": "admin",
   "POST /staff": "admin",
   "POST /staff/:id/disable": "admin",
@@ -295,7 +315,7 @@ describe("every endpoint", () => {
     const row = await env.DB.prepare("SELECT status FROM users WHERE id = ?").bind(bu.id).first<any>();
     expect(row.status).toBe("active");
     // The failed cross-shop attempts wrote nothing into Shop B's activity log.
-    const acts = await env.DB.prepare("SELECT COUNT(*) AS n FROM activity WHERE shop_id = ?").bind(b.shopId).first<any>();
+    const acts = await env.DB.prepare("SELECT COUNT(*) AS n FROM activity WHERE shop_id = ? AND action LIKE 'staff_%'").bind(b.shopId).first<any>();
     expect(acts.n).toBe(1); // only B's own staff_added
   });
 });
